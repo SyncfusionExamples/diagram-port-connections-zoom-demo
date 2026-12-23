@@ -1,0 +1,50 @@
+<div class="app">
+  <div class="palette-pane">
+    <ejs-symbolpalette id="palette" width="100%" height="100%" expandMode="Multiple"
+      [palettes]="palettes" [symbolHeight]="70" [symbolWidth]="80" [symbolMargin]="symbolMargin"
+      [getSymbolInfo]="getSymbolInfo">
+    </ejs-symbolpalette>
+  </div>
+
+  <div class="diagram-pane">
+    <ejs-diagram #diagram id="diagram" width="100%" height="100%"
+      [nodes]="nodes" [connectors]="connectors"
+      [getNodeDefaults]="getNodeDefaults" [getConnectorDefaults]="getConnectorDefaults"
+      [constraints]="constraints" [snapSettings]="snapSettings" [scrollSettings]="scrollSettings"
+      (created)="onCreated()"
+      (sourcePointChange)="onSourcePointChange($event)"
+      (targetPointChange)="onTargetPointChange($event)"
+      (collectionChange)="onCollectionChange($event)"
+      (drop)="onDrop($event)"
+      (selectionChange)="onSelectionChange($event)">
+    </ejs-diagram>
+  </div>
+
+  <div class="side">
+    <div>
+      <button (click)="zoom('ZoomOut')">Zoom −</button>
+      <button (click)="zoom('ZoomIn')">Zoom +</button>
+      <button (click)="reset()">Reset</button>
+    </div>
+
+    <div class="patched">Patched: &#64;syncfusion/ej2-diagrams 33.2.4 + connector port fix (patches/)</div>
+
+    <h3>Selected connector</h3>
+    <pre class="state" id="state">{{ selectedState }}</pre>
+
+    <h3>Steps (patched build)</h3>
+    <ol>
+      <li>Click <b>Zoom −</b> twice (about 50%).</li>
+      <li>Click connector <b>12: Validar condiciones…</b> and drag its end at <b>Organizador</b> towards port <b>left_3</b>.</li>
+      <li>Near the port, the port itself highlights (not the whole actor).</li>
+      <li>Release slightly beside the port, inside or outside the actor: the panel shows <b>org / left_3</b>.</li>
+      <li>Drag an <b>Association</b> from the palette and release its ends next to ports: each end connects to the nearest port.</li>
+      <li>Release on the actor body away from ports: the end still connects to the node (unchanged).</li>
+    </ol>
+
+    <h3>Event log <button class="clear" (click)="logLines = []">Clear</button></h3>
+    <div class="log" id="log">
+      @for (line of logLines; track $index) { <div>{{ line }}</div> }
+    </div>
+  </div>
+</div>

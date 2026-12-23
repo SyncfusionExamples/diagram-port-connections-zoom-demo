@@ -1,0 +1,18 @@
+@import "../../node_modules/@syncfusion/ej2-material-theme/styles/diagram/index.css";
+
+.app { display: grid; grid-template-columns: 200px 1fr 330px; height: 100vh; }
+.palette-pane { border-right: 1px solid #ddd; overflow: auto; }
+.diagram-pane { position: relative; overflow: hidden; }
+.side { border-left: 1px solid #ddd; padding: 10px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.side h3 { margin: 4px 0; font-size: 13px; }
+.state { margin: 0; background: #f6f8fa; border: 1px solid #e1e4e8; padding: 8px; line-height: 1.5;
+         font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+.log { flex: 1; overflow: auto; background: #fafafa; border: 1px solid #eee; padding: 6px;
+       font-family: Consolas, monospace; font-size: 11px; white-space: pre-wrap; }
+.clear { float: right; }
+button { margin-right: 4px; }
+ol { margin: 0; padding-left: 18px; line-height: 1.45; }
+/* Give the Syncfusion hosts a real size before the theme CSS arrives (prevents NaN sizing in production builds) */
+ejs-diagram, ejs-symbolpalette { display: block; width: 100%; height: 100%; }
+
+.patched { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 6px 8px; border-radius: 4px; font-size: 12px; }

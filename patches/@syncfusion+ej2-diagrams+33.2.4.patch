@@ -1,0 +1,306 @@
+diff --git a/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es2015.js b/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es2015.js
+index c773e6d..0ded3b5 100644
+--- a/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es2015.js
++++ b/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es2015.js
+@@ -36718,6 +36718,81 @@ class DiagramEventHandler {
+         }
+         return padding || 0;
+     }
++    isConnectorEndTargetAction() {
++        return this.action === 'ConnectorSourceEnd' || this.action === 'ConnectorTargetEnd' ||
++            this.action === 'Draw' || this.action === 'PortDraw';
++    }
++    getPortHitPadding(portElement, zoom, connectionPadding) {
++        var zoomPadding = 0;
++        if (zoom > 0 && zoom < 1) {
++            var size = Math.max(portElement.actualSize.width || 0, portElement.actualSize.height || 0);
++            zoomPadding = size * (1 / zoom - 1) / 2;
++        }
++        return Math.max(connectionPadding, zoomPadding);
++    }
++    findNearestPortUnderMouse(source, currentObj, currentWrapper) {
++        var connector = (source instanceof Selector) ? (source.connectors.length === 1 && source.nodes.length === 0 ?
++            this.diagram.nameTable[source.connectors[0].id] : null) : (source instanceof Connector ? source : null);
++        if (!connector || !(connector instanceof Connector)) {
++            return null;
++        }
++        var position = this.currentPosition;
++        var zoom = (this.diagram.scroller && this.diagram.scroller.currentZoom) || 1;
++        var connectionPadding = (connector.constraints & ConnectorConstraints.ConnectToNearByPort) ?
++            (connector.connectionPadding || 0) : 0;
++        var reach = 50 / Math.min(zoom, 1) + connectionPadding;
++        var objects = this.diagram.spatialSearch.findObjects(new Rect(position.x - reach, position.y - reach, reach * 2, reach * 2));
++        var connectFlags = PortConstraints.InConnect | PortConstraints.OutConnect;
++        var best = null;
++        var bestDistance = Number.MAX_VALUE;
++        var bestCenterDistance = Number.MAX_VALUE;
++        for (var o = 0; o < objects.length; o++) {
++            var element = objects[parseInt(o.toString(), 10)];
++            if (element === connector || !element.wrapper || !element.wrapper.visible || !element.ports || !element.ports.length
++                || !canEnablePointerEvents(element, this.diagram)) {
++                continue;
++            }
++            var layer = this.diagram.commandHandler.getObjectLayer(element.id);
++            if (!layer || layer.lock || !layer.visible) {
++                continue;
++            }
++            for (var p = 0; p < element.ports.length; p++) {
++                var port = element.ports[parseInt(p.toString(), 10)];
++                if (!(port.constraints & connectFlags)) {
++                    continue;
++                }
++                var portElement = null;
++                for (var c = 0; c < element.wrapper.children.length; c++) {
++                    var child = element.wrapper.children[parseInt(c.toString(), 10)];
++                    if (child.id === element.id + '_' + port.id) {
++                        portElement = child;
++                        break;
++                    }
++                }
++                if (!portElement || !portElement.outerBounds) {
++                    continue;
++                }
++                var bounds = portElement.outerBounds;
++                var dx = Math.max(bounds.left - position.x, 0, position.x - bounds.right);
++                var dy = Math.max(bounds.top - position.y, 0, position.y - bounds.bottom);
++                var distance = Math.sqrt(dx * dx + dy * dy);
++                if (distance > this.getPortHitPadding(portElement, zoom, connectionPadding)) {
++                    continue;
++                }
++                var centerDistance = Point.findLength(position, { x: bounds.center.x, y: bounds.center.y });
++                if (distance < bestDistance || (distance === bestDistance && centerDistance < bestCenterDistance)) {
++                    best = { obj: element, wrapper: portElement };
++                    bestDistance = distance;
++                    bestCenterDistance = centerDistance;
++                }
++            }
++        }
++        // A port of another object does not override the current target unless the mouse is inside that port.
++        if (best && currentObj && currentWrapper && best.obj !== currentObj && bestDistance > 0) {
++            return null;
++        }
++        return best;
++    }
+     addSwimLaneObject(selectedNode) {
+         let swimlaneNode;
+         let targetNode;
+@@ -37802,6 +37877,15 @@ class DiagramEventHandler {
+                 }
+             }
+         }
++        // T-028: connector end connects to the node or to the wrong port when ports are dense or the diagram is zoomed out:
++        // resolve the target port as the nearest connectable port, with a hit area that does not shrink below its 100% zoom size.
++        if (source && this.isConnectorEndTargetAction()) {
++            var portTarget = this.findNearestPortUnderMouse(source, obj, wrapper);
++            if (portTarget) {
++                obj = portTarget.obj;
++                wrapper = portTarget.wrapper;
++            }
++        }
+         if (!source) {
+             args.source = obj;
+             args.sourceWrapper = wrapper;
+diff --git a/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es5.js b/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es5.js
+index 9a0f3c5..9a268e9 100644
+--- a/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es5.js
++++ b/node_modules/@syncfusion/ej2-diagrams/dist/es6/ej2-diagrams.es5.js
+@@ -37919,6 +37919,81 @@ var DiagramEventHandler = /** @__PURE__ @class */ (function () {
+         }
+         return padding || 0;
+     };
++    DiagramEventHandler.prototype.isConnectorEndTargetAction = function () {
++        return this.action === 'ConnectorSourceEnd' || this.action === 'ConnectorTargetEnd' ||
++            this.action === 'Draw' || this.action === 'PortDraw';
++    };
++    DiagramEventHandler.prototype.getPortHitPadding = function (portElement, zoom, connectionPadding) {
++        var zoomPadding = 0;
++        if (zoom > 0 && zoom < 1) {
++            var size = Math.max(portElement.actualSize.width || 0, portElement.actualSize.height || 0);
++            zoomPadding = size * (1 / zoom - 1) / 2;
++        }
++        return Math.max(connectionPadding, zoomPadding);
++    };
++    DiagramEventHandler.prototype.findNearestPortUnderMouse = function (source, currentObj, currentWrapper) {
++        var connector = (source instanceof Selector) ? (source.connectors.length === 1 && source.nodes.length === 0 ?
++            this.diagram.nameTable[source.connectors[0].id] : null) : (source instanceof Connector ? source : null);
++        if (!connector || !(connector instanceof Connector)) {
++            return null;
++        }
++        var position = this.currentPosition;
++        var zoom = (this.diagram.scroller && this.diagram.scroller.currentZoom) || 1;
++        var connectionPadding = (connector.constraints & ConnectorConstraints.ConnectToNearByPort) ?
++            (connector.connectionPadding || 0) : 0;
++        var reach = 50 / Math.min(zoom, 1) + connectionPadding;
++        var objects = this.diagram.spatialSearch.findObjects(new Rect(position.x - reach, position.y - reach, reach * 2, reach * 2));
++        var connectFlags = PortConstraints.InConnect | PortConstraints.OutConnect;
++        var best = null;
++        var bestDistance = Number.MAX_VALUE;
++        var bestCenterDistance = Number.MAX_VALUE;
++        for (var o = 0; o < objects.length; o++) {
++            var element = objects[parseInt(o.toString(), 10)];
++            if (element === connector || !element.wrapper || !element.wrapper.visible || !element.ports || !element.ports.length
++                || !canEnablePointerEvents(element, this.diagram)) {
++                continue;
++            }
++            var layer = this.diagram.commandHandler.getObjectLayer(element.id);
++            if (!layer || layer.lock || !layer.visible) {
++                continue;
++            }
++            for (var p = 0; p < element.ports.length; p++) {
++                var port = element.ports[parseInt(p.toString(), 10)];
++                if (!(port.constraints & connectFlags)) {
++                    continue;
++                }
++                var portElement = null;
++                for (var c = 0; c < element.wrapper.children.length; c++) {
++                    var child = element.wrapper.children[parseInt(c.toString(), 10)];
++                    if (child.id === element.id + '_' + port.id) {
++                        portElement = child;
++                        break;
++                    }
++                }
++                if (!portElement || !portElement.outerBounds) {
++                    continue;
++                }
++                var bounds = portElement.outerBounds;
++                var dx = Math.max(bounds.left - position.x, 0, position.x - bounds.right);
++                var dy = Math.max(bounds.top - position.y, 0, position.y - bounds.bottom);
++                var distance = Math.sqrt(dx * dx + dy * dy);
++                if (distance > this.getPortHitPadding(portElement, zoom, connectionPadding)) {
++                    continue;
++                }
++                var centerDistance = Point.findLength(position, { x: bounds.center.x, y: bounds.center.y });
++                if (distance < bestDistance || (distance === bestDistance && centerDistance < bestCenterDistance)) {
++                    best = { obj: element, wrapper: portElement };
++                    bestDistance = distance;
++                    bestCenterDistance = centerDistance;
++                }
++            }
++        }
++        // A port of another object does not override the current target unless the mouse is inside that port.
++        if (best && currentObj && currentWrapper && best.obj !== currentObj && bestDistance > 0) {
++            return null;
++        }
++        return best;
++    };
+     DiagramEventHandler.prototype.addSwimLaneObject = function (selectedNode) {
+         var swimlaneNode;
+         var targetNode;
+@@ -39006,6 +39081,15 @@ var DiagramEventHandler = /** @__PURE__ @class */ (function () {
+                 }
+             }
+         }
++        // T-028: connector end connects to the node or to the wrong port when ports are dense or the diagram is zoomed out:
++        // resolve the target port as the nearest connectable port, with a hit area that does not shrink below its 100% zoom size.
++        if (source && this.isConnectorEndTargetAction()) {
++            var portTarget = this.findNearestPortUnderMouse(source, obj, wrapper);
++            if (portTarget) {
++                obj = portTarget.obj;
++                wrapper = portTarget.wrapper;
++            }
++        }
+         if (!source) {
+             args.source = obj;
+             args.sourceWrapper = wrapper;
+diff --git a/node_modules/@syncfusion/ej2-diagrams/src/diagram/interaction/event-handlers.js b/node_modules/@syncfusion/ej2-diagrams/src/diagram/interaction/event-handlers.js
+index 2baec6c..eb7bdd8 100644
+--- a/node_modules/@syncfusion/ej2-diagrams/src/diagram/interaction/event-handlers.js
++++ b/node_modules/@syncfusion/ej2-diagrams/src/diagram/interaction/event-handlers.js
+@@ -1437,6 +1437,81 @@ var DiagramEventHandler = /** @class */ (function () {
+         }
+         return padding || 0;
+     };
++    DiagramEventHandler.prototype.isConnectorEndTargetAction = function () {
++        return this.action === 'ConnectorSourceEnd' || this.action === 'ConnectorTargetEnd' ||
++            this.action === 'Draw' || this.action === 'PortDraw';
++    };
++    DiagramEventHandler.prototype.getPortHitPadding = function (portElement, zoom, connectionPadding) {
++        var zoomPadding = 0;
++        if (zoom > 0 && zoom < 1) {
++            var size = Math.max(portElement.actualSize.width || 0, portElement.actualSize.height || 0);
++            zoomPadding = size * (1 / zoom - 1) / 2;
++        }
++        return Math.max(connectionPadding, zoomPadding);
++    };
++    DiagramEventHandler.prototype.findNearestPortUnderMouse = function (source, currentObj, currentWrapper) {
++        var connector = (source instanceof Selector) ? (source.connectors.length === 1 && source.nodes.length === 0 ?
++            this.diagram.nameTable[source.connectors[0].id] : null) : (source instanceof Connector ? source : null);
++        if (!connector || !(connector instanceof Connector)) {
++            return null;
++        }
++        var position = this.currentPosition;
++        var zoom = (this.diagram.scroller && this.diagram.scroller.currentZoom) || 1;
++        var connectionPadding = (connector.constraints & ConnectorConstraints.ConnectToNearByPort) ?
++            (connector.connectionPadding || 0) : 0;
++        var reach = 50 / Math.min(zoom, 1) + connectionPadding;
++        var objects = this.diagram.spatialSearch.findObjects(new Rect(position.x - reach, position.y - reach, reach * 2, reach * 2));
++        var connectFlags = PortConstraints.InConnect | PortConstraints.OutConnect;
++        var best = null;
++        var bestDistance = Number.MAX_VALUE;
++        var bestCenterDistance = Number.MAX_VALUE;
++        for (var o = 0; o < objects.length; o++) {
++            var element = objects[parseInt(o.toString(), 10)];
++            if (element === connector || !element.wrapper || !element.wrapper.visible || !element.ports || !element.ports.length
++                || !canEnablePointerEvents(element, this.diagram)) {
++                continue;
++            }
++            var layer = this.diagram.commandHandler.getObjectLayer(element.id);
++            if (!layer || layer.lock || !layer.visible) {
++                continue;
++            }
++            for (var p = 0; p < element.ports.length; p++) {
++                var port = element.ports[parseInt(p.toString(), 10)];
++                if (!(port.constraints & connectFlags)) {
++                    continue;
++                }
++                var portElement = null;
++                for (var c = 0; c < element.wrapper.children.length; c++) {
++                    var child = element.wrapper.children[parseInt(c.toString(), 10)];
++                    if (child.id === element.id + '_' + port.id) {
++                        portElement = child;
++                        break;
++                    }
++                }
++                if (!portElement || !portElement.outerBounds) {
++                    continue;
++                }
++                var bounds = portElement.outerBounds;
++                var dx = Math.max(bounds.left - position.x, 0, position.x - bounds.right);
++                var dy = Math.max(bounds.top - position.y, 0, position.y - bounds.bottom);
++                var distance = Math.sqrt(dx * dx + dy * dy);
++                if (distance > this.getPortHitPadding(portElement, zoom, connectionPadding)) {
++                    continue;
++                }
++                var centerDistance = Point.findLength(position, { x: bounds.center.x, y: bounds.center.y });
++                if (distance < bestDistance || (distance === bestDistance && centerDistance < bestCenterDistance)) {
++                    best = { obj: element, wrapper: portElement };
++                    bestDistance = distance;
++                    bestCenterDistance = centerDistance;
++                }
++            }
++        }
++        // A port of another object does not override the current target unless the mouse is inside that port.
++        if (best && currentObj && currentWrapper && best.obj !== currentObj && bestDistance > 0) {
++            return null;
++        }
++        return best;
++    };
+     DiagramEventHandler.prototype.addSwimLaneObject = function (selectedNode) {
+         var swimlaneNode;
+         var targetNode;
+@@ -2530,6 +2605,15 @@ var DiagramEventHandler = /** @class */ (function () {
+                 }
+             }
+         }
++        // T-028: connector end connects to the node or to the wrong port when ports are dense or the diagram is zoomed out:
++        // resolve the target port as the nearest connectable port, with a hit area that does not shrink below its 100% zoom size.
++        if (source && this.isConnectorEndTargetAction()) {
++            var portTarget = this.findNearestPortUnderMouse(source, obj, wrapper);
++            if (portTarget) {
++                obj = portTarget.obj;
++                wrapper = portTarget.wrapper;
++            }
++        }
+         if (!source) {
+             args.source = obj;
+             args.sourceWrapper = wrapper;

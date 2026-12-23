@@ -20,6 +20,7 @@
     "@angular/router": "^19.2.0",
     "@syncfusion/ej2-angular-diagrams": "36.1.30",
     "@syncfusion/ej2-diagrams": "36.1.30",
+    "@syncfusion/ej2-material-theme": "36.1.30",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

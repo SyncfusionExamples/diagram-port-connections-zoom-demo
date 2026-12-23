@@ -52,13 +52,6 @@
               }
             ],
             "styles": [
-              "node_modules/@syncfusion/ej2-base/styles/material.css",
-              "node_modules/@syncfusion/ej2-buttons/styles/material.css",
-              "node_modules/@syncfusion/ej2-inputs/styles/material.css",
-              "node_modules/@syncfusion/ej2-popups/styles/material.css",
-              "node_modules/@syncfusion/ej2-splitbuttons/styles/material.css",
-              "node_modules/@syncfusion/ej2-navigations/styles/material.css",
-              "node_modules/@syncfusion/ej2-angular-diagrams/styles/material.css",
               "src/styles.css"
             ],
             "scripts": []
@@ -132,5 +125,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "f3207cd1-80e3-4f40-8b72-61f19c774f52"
   }
 }

@@ -1,3 +1,5 @@
+@import "../../node_modules/@syncfusion/ej2-material-theme/styles/diagram/index.css";
+
 .app { display: grid; grid-template-columns: 200px 1fr 330px; height: 100vh; }
 .palette-pane { border-right: 1px solid #ddd; overflow: auto; }
 .diagram-pane { position: relative; overflow: hidden; }
